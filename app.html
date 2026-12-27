@@ -9,6 +9,13 @@
 </head>
 <body>
   <main>
+    <nav>
+      <span id="version"></span>
+      <button id="check" class="link">Check for updates</button>
+      <span id="update-status" role="status"></span>
+      <button id="update" class="primary" hidden></button>
+    </nav>
+
     <header>
       <h1 id="heading">Looking for Drive links…</h1>
       <p id="source"></p>
@@ -51,5 +58,17 @@
     </label>
     <p id="pasted" role="status"></p>
   </main>
+
+  <dialog id="update-dialog" aria-labelledby="update-title">
+    <h2 id="update-title"></h2>
+    <p id="update-notes"></p>
+    <p id="update-folder">The browser will ask for the folder Drive Grabber is installed in. Choose the one that contains <code>manifest.json</code>. You only do this once.</p>
+    <p id="update-progress" role="status"></p>
+    <div class="buttons">
+      <button id="update-now" class="primary">Update now</button>
+      <button id="update-close">Not now</button>
+      <a id="releases" target="_blank" rel="noreferrer">Download it from GitHub instead</a>
+    </div>
+  </dialog>
 </body>
 </html>

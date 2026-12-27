@@ -74,7 +74,54 @@ export function filenameFromHeader(header) {
       // Malformed encoding: use the plain name.
     }
   }
-  return header.match(/filename\s*=\s*"((?:[^"\\]|\\.)*)"/i)?.[1].replace(/\\(.)/g, "$1") || "";
+  const plain = header.match(/filename\s*=\s*"((?:[^"\\]|\\.)*)"/i)?.[1].replace(/\\(.)/g, "$1") || "";
+  try {
+    // Google sends UTF-8 here, but fetch reads headers one byte per character.
+    const bytes = Uint8Array.from(plain, (char) => {
+      if (char.charCodeAt(0) > 255) throw new Error("already decoded");
+      return char.charCodeAt(0);
+    });
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return plain;
+  }
+}
+
+// Reads the exact title from the file's own page, stopping as soon as it appears.
+async function titleFromPage(item, signal) {
+  const base = isGoogleDoc(item.kind)
+    ? `https://docs.google.com/${item.kind}/d/${item.id}/edit`
+    : `https://drive.google.com/file/d/${item.id}/view`;
+  const response = await get(withParams(base, item), signal);
+  if (!response.ok || !response.body) return "";
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let html = "";
+  try {
+    while (html.length < 500_000) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      html += value;
+      const tag = html.match(/<meta property="og:title" content="[^"]*"/)?.[0];
+      if (tag) return new DOMParser().parseFromString(`${tag}>`, "text/html").querySelector("meta").content;
+    }
+    return "";
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
+// Drive's title is the real name. Google Docs have no extension until they are exported.
+async function chooseName(item, exported, headerName, signal) {
+  let title = item.title;
+  if (!title) {
+    title = await titleFromPage(item, signal).catch((error) => {
+      if (signal?.aborted) throw error;
+      return "";
+    });
+  }
+  if (!title) return headerName;
+  const extension = exported ? headerName.match(/\.[a-z0-9]+$/i)?.[0] || "" : "";
+  return title.toLowerCase().endsWith(extension.toLowerCase()) ? title : title + extension;
 }
 
 // Opens the download just far enough to read its headers. Only real files have a
@@ -89,16 +136,19 @@ async function check(url, signal) {
 
 // Returns { url, name } for a file or Google Doc.
 export async function prepareDownload(item, format, signal) {
-  if (!isGoogleDoc(item.kind)) return check(fileUrl(item), signal);
+  let exported = isGoogleDoc(item.kind);
+  let file;
   try {
-    return await check(exportUrl(item, format), signal);
+    file = await check(exported ? exportUrl(item, format) : fileUrl(item), signal);
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (signal?.aborted || !exported) throw error;
     // Uploaded Word/Excel/PowerPoint files share the Google Docs link format.
-    return check(fileUrl(item), signal).catch(() => {
+    exported = false;
+    file = await check(fileUrl(item), signal).catch(() => {
       throw error;
     });
   }
+  return { url: file.url, name: await chooseName(item, exported, file.name, signal) };
 }
 
 // open?id=... links don't say what they point to; Google's redirect does.
@@ -125,10 +175,12 @@ export async function listFolder(item, signal) {
   const entries = [];
   const unsupported = [];
   for (const entry of page.querySelectorAll(".flip-entry")) {
-    const title = entry.querySelector(".flip-entry-title")?.textContent.trim() || "Untitled";
+    const title = entry.querySelector(".flip-entry-title")?.textContent || "Untitled";
     const link = parseDriveUrl(entry.querySelector("a")?.getAttribute("href") || "");
-    if (link) entries.push({ ...link, account: item.account, label: title });
+    if (link) entries.push({ ...link, account: item.account, label: title, title });
     else unsupported.push(title); // Forms, Sites and Maps can't be downloaded
   }
-  return { name: page.title.trim() || "Drive folder", entries, unsupported };
+  // page.title would collapse double spaces.
+  const name = item.title || page.querySelector("title")?.textContent || "Drive folder";
+  return { name, entries, unsupported };
 }

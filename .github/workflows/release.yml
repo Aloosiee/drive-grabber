@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches manifest.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version manifest.json)"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          mkdir drive-grabber
+          cp -- *.js *.html *.css manifest.json README.md LICENSE drive-grabber/
+          zip -r "drive-grabber-$GITHUB_REF_NAME.zip" drive-grabber
+          gh release create "$GITHUB_REF_NAME" "drive-grabber-$GITHUB_REF_NAME.zip" \
+            --title "Drive Grabber ${GITHUB_REF_NAME#v}" \
+            --notes "$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")"

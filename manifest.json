@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Drive Grabber",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Finds every Google Drive link on the current page and downloads the files and folders.",
   "minimum_chrome_version": "110",
   "permissions": ["activeTab", "scripting", "downloads", "storage"],

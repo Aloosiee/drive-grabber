@@ -1,15 +1,20 @@
-// Turns Drive names into names Windows, macOS and the browser all accept.
+// Keeps Drive's names as they are, changing only what Windows or the browser refuses.
 
+// Forbidden characters become full-width lookalikes, so "Week 1: Intro?" still reads the same.
+const LOOKALIKES = {
+  "<": "＜", ">": "＞", ":": "：", '"': "＂", "/": "／", "\\": "＼", "|": "｜", "?": "？", "*": "＊",
+  "%": "％", "~": "～",
+};
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
-const MAX_LENGTH = 100; // keeps nested folders under Windows' 260-character path limit
+const MAX_LENGTH = 240; // Windows allows 255; this leaves room for " (1)"
 
 export function cleanName(name) {
   let clean = name
-    .replace(/\p{Cf}/gu, "") // invisible characters, which browsers reject
-    .replace(/[\p{Cc}<>:"/\\|?*~]/gu, "_")
+    .replace(/[\p{Cf}\p{Cc}]/gu, "") // invisible characters, which the browser rejects
+    .replace(/[<>:"/\\|?*%~]/g, (char) => LOOKALIKES[char])
     .trim()
-    .replace(/^\.+/, "_")
-    .replace(/[. ]+$/, "");
+    .replace(/^\./, "．")
+    .replace(/\.$/, "．");
   if (RESERVED.test(clean)) clean = `_${clean}`;
   if (clean.length > MAX_LENGTH) {
     const extension = clean.match(/\.[^. ]{1,10}$/)?.[0] || "";

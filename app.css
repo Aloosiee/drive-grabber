@@ -12,6 +12,16 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 main { max-width: 820px; margin: 0 auto; padding: 40px 20px 80px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 38px; margin-bottom: 20px; color: var(--muted); font-size: 13px; }
+#update { margin-left: auto; }
+button.link { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; }
+a { color: inherit; }
+dialog { width: min(520px, calc(100vw - 32px)); padding: 24px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin: 0 0 12px; font-size: 20px; }
+#update-notes { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#update-folder { color: var(--muted); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 h1 { margin: 0; font-size: 26px; line-height: 1.25; }
 #source { margin: 4px 0 24px; color: var(--muted); overflow-wrap: anywhere; }
 #notice { padding: 12px 14px; border: 1px solid var(--bad); border-radius: 6px; }

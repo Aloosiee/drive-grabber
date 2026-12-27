@@ -35,6 +35,13 @@ function accountFromPage(url = "") {
   return url.match(/^https:\/\/[\w.-]+\.google\.com\/.*?\/u\/(\d+)(?:\/|$)/)?.[1] || "";
 }
 
+chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+  // Updating closes the extension's tabs, so open one again to say it worked.
+  if (reason === "update" && previousVersion !== chrome.runtime.getManifest().version) {
+    chrome.tabs.create({ url: "app.html?updated" });
+  }
+});
+
 chrome.action.onClicked.addListener(async (tab) => {
   const scan = { title: tab.title || "", account: accountFromPage(tab.url), links: [], error: "" };
   try {
