@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Drive Grabber</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="heading">Looking for Drive links…</h1>
+      <p id="source"></p>
+    </header>
+
+    <p id="notice" role="alert" hidden></p>
+
+    <section class="options">
+      <label>Save in Downloads, folder
+        <input id="folder" type="text" value="Drive Grabber" spellcheck="false">
+      </label>
+      <label>Save Google Docs, Sheets and Slides as
+        <select id="format">
+          <option value="office">Word, Excel, PowerPoint</option>
+          <option value="pdf">PDF</option>
+        </select>
+      </label>
+      <label>Google account
+        <select id="account">
+          <option value="">Default</option>
+          <option value="1">2nd signed in</option>
+          <option value="2">3rd signed in</option>
+          <option value="3">4th signed in</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="actions">
+      <button id="download" class="primary" disabled>Download</button>
+      <button id="retry" hidden>Retry failed</button>
+      <button id="cancel" hidden>Cancel</button>
+      <label class="all"><input id="all" type="checkbox"> Select all</label>
+      <span id="summary" role="status"></span>
+    </section>
+
+    <ul id="list"></ul>
+
+    <label class="paste">Links missing? Copy the content that contains them and paste it here.
+      <textarea id="paste" rows="3" placeholder="Paste from Sheets, Gmail, Word or anywhere else"></textarea>
+    </label>
+    <p id="pasted" role="status"></p>
+  </main>
+</body>
+</html>
